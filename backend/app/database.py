@@ -326,6 +326,9 @@ def salvar_licitacoes(licitacoes: List[Licitacao]) -> int:
 
 
 def contar_licitacoes() -> int:
+    if _use_supabase():
+        rows = _sb_request("GET", "licitacoes", params={"select": "id", "limit": "1000"})
+        return len(rows)
     init_db()
     with get_connection() as conn:
         row = conn.execute("SELECT COUNT(*) as total FROM licitacoes").fetchone()
