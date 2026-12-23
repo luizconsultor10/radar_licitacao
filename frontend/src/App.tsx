@@ -915,8 +915,8 @@ export function App() {
                         <input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} required />
                       </div>
                       <div className="field">
-                        <label>E-mail</label>
-                        <input type="email" value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} required />
+                        <label>E-mail (opcional)</label>
+                        <input type="email" value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} />
                       </div>
                       <div className="field">
                         <label>Senha Inicial</label>

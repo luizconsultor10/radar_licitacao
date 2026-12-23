@@ -424,6 +424,11 @@ def listar_usuarios() -> List[Usuario]:
 
 def upsert_usuario(dados: UsuarioCreate) -> Usuario:
     cnpj_limpo = "".join(filter(str.isdigit, dados.cnpj_vinculado)) if dados.cnpj_vinculado else None
+    email_final = (
+        dados.email.strip().lower()
+        if dados.email and dados.email.strip()
+        else f"{dados.nome.strip().lower().replace(' ', '.')}@usuario.local"
+    )
     if _use_supabase():
         rows = _sb_request(
             "POST",
@@ -432,7 +437,7 @@ def upsert_usuario(dados: UsuarioCreate) -> Usuario:
             prefer="resolution=merge-duplicates,return=representation",
             json_data={
                 "nome": dados.nome,
-                "email": dados.email.strip().lower(),
+                "email": email_final,
                 "telefone": dados.telefone,
                 "senha_hash": dados.senha,
                 "role": dados.role,
@@ -468,7 +473,7 @@ def upsert_usuario(dados: UsuarioCreate) -> Usuario:
             """,
             (
                 dados.nome,
-                dados.email.strip().lower(),
+                email_final,
                 dados.telefone,
                 dados.senha,
                 dados.role,
