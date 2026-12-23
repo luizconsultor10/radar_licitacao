@@ -1,10 +1,37 @@
 import json
+import os
 import sqlite3
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+import httpx
 from .models import EmpresaPerfil, Licitacao, Usuario, UsuarioCreate
 
 DB_PATH = Path(__file__).resolve().parent.parent / "radar_licitacoes.db"
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+
+def _use_supabase() -> bool:
+    return bool(SUPABASE_URL and SUPABASE_KEY)
+
+
+def _sb_headers(prefer: str = "return=representation") -> Dict[str, str]:
+    return {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": prefer,
+    }
+
+
+def _sb_request(method: str, table: str, params: Optional[Dict[str, str]] = None, json_data: Any = None, prefer: str = "return=representation") -> Any:
+    url = f"{SUPABASE_URL}/rest/v1/{table}"
+    with httpx.Client(timeout=15.0, trust_env=False) as client:
+        resp = client.request(method, url, headers=_sb_headers(prefer), params=params, json=json_data)
+        resp.raise_for_status()
+        if resp.status_code == 204 or not resp.text:
+            return []
+        return resp.json()
 
 
 def get_connection() -> sqlite3.Connection:
@@ -344,6 +371,19 @@ def _row_to_usuario(row: sqlite3.Row) -> Usuario:
 
 
 def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
+    if _use_supabase():
+        rows = _sb_request(
+            "GET",
+            "usuarios",
+            params={
+                "email": f"ilike.{email.strip()}",
+                "senha_hash": f"eq.{senha}",
+                "ativo": "eq.true",
+                "limit": "1",
+            },
+        )
+        return Usuario(**rows[0]) if rows else None
+
     init_db()
     with get_connection() as conn:
         row = conn.execute(
@@ -354,6 +394,10 @@ def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
 
 
 def listar_usuarios() -> List[Usuario]:
+    if _use_supabase():
+        rows = _sb_request("GET", "usuarios", params={"order": "id.desc"})
+        return [Usuario(**r) for r in rows]
+
     init_db()
     with get_connection() as conn:
         rows = conn.execute("SELECT * FROM usuarios ORDER BY id DESC").fetchall()
@@ -361,8 +405,30 @@ def listar_usuarios() -> List[Usuario]:
 
 
 def upsert_usuario(dados: UsuarioCreate) -> Usuario:
-    init_db()
     cnpj_limpo = "".join(filter(str.isdigit, dados.cnpj_vinculado)) if dados.cnpj_vinculado else None
+    if _use_supabase():
+        rows = _sb_request(
+            "POST",
+            "usuarios",
+            params={"on_conflict": "email"},
+            prefer="resolution=merge-duplicates,return=representation",
+            json_data={
+                "nome": dados.nome,
+                "email": dados.email.strip().lower(),
+                "telefone": dados.telefone,
+                "senha_hash": dados.senha,
+                "role": dados.role,
+                "ativo": dados.ativo,
+                "cnpj_vinculado": cnpj_limpo,
+                "plano": dados.plano,
+                "valor_mensal": dados.valor_mensal,
+                "status_pagamento": dados.status_pagamento,
+                "proximo_vencimento": dados.proximo_vencimento,
+            },
+        )
+        return Usuario(**rows[0])
+
+    init_db()
     with get_connection() as conn:
         conn.execute(
             """
@@ -402,6 +468,15 @@ def upsert_usuario(dados: UsuarioCreate) -> Usuario:
 
 
 def atualizar_status_usuario(usuario_id: int, ativo: bool, status_pagamento: str) -> Optional[Usuario]:
+    if _use_supabase():
+        rows = _sb_request(
+            "PATCH",
+            "usuarios",
+            params={"id": f"eq.{usuario_id}"},
+            json_data={"ativo": ativo, "status_pagamento": status_pagamento},
+        )
+        return Usuario(**rows[0]) if rows else None
+
     init_db()
     with get_connection() as conn:
         conn.execute(
@@ -418,6 +493,15 @@ def atualizar_status_usuario(usuario_id: int, ativo: bool, status_pagamento: str
 
 
 def alterar_senha_usuario(usuario_id: int, nova_senha: str) -> bool:
+    if _use_supabase():
+        rows = _sb_request(
+            "PATCH",
+            "usuarios",
+            params={"id": f"eq.{usuario_id}"},
+            json_data={"senha_hash": nova_senha},
+        )
+        return len(rows) > 0
+
     init_db()
     with get_connection() as conn:
         cur = conn.execute(
@@ -431,6 +515,15 @@ def alterar_senha_usuario(usuario_id: int, nova_senha: str) -> bool:
 def atualizar_dados_usuario(
     usuario_id: int, nome: str, email: str, telefone: Optional[str] = None
 ) -> Optional[Usuario]:
+    if _use_supabase():
+        rows = _sb_request(
+            "PATCH",
+            "usuarios",
+            params={"id": f"eq.{usuario_id}"},
+            json_data={"nome": nome.strip(), "email": email.strip().lower(), "telefone": telefone},
+        )
+        return Usuario(**rows[0]) if rows else None
+
     init_db()
     with get_connection() as conn:
         conn.execute(
@@ -447,8 +540,18 @@ def atualizar_dados_usuario(
 
 
 def recuperar_senha_por_email(email: str) -> Optional[str]:
-    init_db()
     email_limpo = email.strip().lower()
+    if _use_supabase():
+        senha_temp = "Radar@2026"
+        rows = _sb_request(
+            "PATCH",
+            "usuarios",
+            params={"email": f"ilike.{email_limpo}"},
+            json_data={"senha_hash": senha_temp},
+        )
+        return senha_temp if rows else None
+
+    init_db()
     with get_connection() as conn:
         row = conn.execute("SELECT id FROM usuarios WHERE LOWER(email) = ?", (email_limpo,)).fetchone()
         if not row:
