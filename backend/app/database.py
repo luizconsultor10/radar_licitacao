@@ -556,27 +556,25 @@ def atualizar_dados_usuario(
         return _row_to_usuario(row) if row else None
 
 
-def recuperar_senha_por_email(email: str) -> Optional[str]:
+def recuperar_senha_por_email(email: str) -> bool:
     email_limpo = email.strip().lower()
     if _use_supabase():
-        senha_temp = "Radar@2026"
         rows = _sb_request(
-            "PATCH",
+            "GET",
             "usuarios",
-            params={"email": f"ilike.{email_limpo}"},
-            json_data={"senha_hash": senha_temp},
+            params={"email": f"eq.{email_limpo}", "select": "id,email", "limit": "1"},
         )
-        return senha_temp if rows else None
+        if not rows:
+            return False
+        with httpx.Client(timeout=15.0, trust_env=False) as client:
+            client.post(
+                f"{SUPABASE_URL}/auth/v1/recover",
+                headers=_sb_headers(),
+                json={"email": email_limpo},
+            )
+        return True
 
     init_db()
     with get_connection() as conn:
         row = conn.execute("SELECT id FROM usuarios WHERE LOWER(email) = ?", (email_limpo,)).fetchone()
-        if not row:
-            return None
-        senha_temp = "Radar@2026"
-        conn.execute(
-            "UPDATE usuarios SET senha_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            (senha_temp, row["id"]),
-        )
-        conn.commit()
-        return senha_temp
+        return row is not None

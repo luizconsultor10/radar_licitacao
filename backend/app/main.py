@@ -244,10 +244,8 @@ async def atualizar_dados_usuario_endpoint(
 
 @app.post("/api/master/recuperar-senha")
 async def recuperar_senha_endpoint(email: str = Query(...)):
-    senha_temp = recuperar_senha_por_email(email)
-    if not senha_temp:
-        raise HTTPException(status_code=404, detail="E-mail não encontrado na base de usuários.")
+    recuperar_senha_por_email(email)
     return {
         "ok": True,
-        "mensagem": f"Senha temporária gerada: {senha_temp}. Altere-a após entrar em Minha Conta.",
+        "mensagem": "Se o e-mail estiver cadastrado, enviamos um link de redefinição de senha para a sua caixa de entrada.",
     }
