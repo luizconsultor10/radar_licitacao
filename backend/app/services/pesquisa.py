@@ -1,4 +1,5 @@
 import asyncio
+import re
 import unicodedata
 from typing import Dict, List, Optional
 from ..connectors.pncp import buscar_contratacoes_pncp
@@ -24,9 +25,9 @@ MODALIDADES_PNCP: Dict[int, str] = {
 
 # Dicionário de sinônimos e termos relacionados para pesquisa inteligente
 SINONIMOS: Dict[str, List[str]] = {
-    "computador": ["informatica", "microcomputador", "notebook", "desktop", "estacao de trabalho", "ti"],
+    "computador": ["informatica", "microcomputador", "notebook", "desktop", "estacao de trabalho", "tecnologia da informacao"],
     "notebook": ["computador", "informatica", "laptop", "microcomputador"],
-    "informatica": ["computador", "notebook", "impressora", "periferico", "ti", "tecnologia"],
+    "informatica": ["computador", "notebook", "impressora", "periferico", "tecnologia da informacao"],
     "cimento": ["construcao", "material de construcao", "argamassa", "concreto", "obra"],
     "areia": ["construcao", "material de construcao", "brita", "agregado"],
     "material de construcao": ["cimento", "areia", "brita", "tijolo", "ferragem", "hidraulico", "eletrico"],
@@ -131,7 +132,10 @@ async def consultar_nacional(
             texto_busca = normalizar_texto(
                 f"{lic.objeto} {lic.informacao_complementar or ''} {lic.orgao_nome} {lic.numero_compra or ''} {lic.processo or ''}"
             )
-            if any(t in texto_busca for t in termos):
+            if any(
+                (re.search(rf"\b{re.escape(t)}\b", texto_busca) if len(t) <= 4 else (t in texto_busca))
+                for t in termos
+            ):
                 filtrados.append(lic)
         resultados = filtrados
 
