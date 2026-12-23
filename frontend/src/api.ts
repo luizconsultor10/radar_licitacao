@@ -277,3 +277,14 @@ export async function atualizarDadosUsuario(
   if (!r.ok) throw new Error("Erro ao atualizar dados do usuário");
   return r.json();
 }
+
+export async function recuperarSenha(email: string): Promise<{ ok: boolean; mensagem: string }> {
+  const r = await fetch(`${API_BASE}/master/recuperar-senha?email=${encodeURIComponent(email)}`, {
+    method: "POST",
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.detail || "Erro ao recuperar senha");
+  }
+  return r.json();
+}

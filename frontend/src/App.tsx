@@ -32,6 +32,7 @@ import {
   listarModalidades,
   listarUsuariosMaster,
   loginMaster,
+  recuperarSenha,
   salvarEmpresa,
   salvarUsuarioMaster,
 } from "./api";
@@ -348,6 +349,30 @@ export function App() {
               Entrar na Plataforma
             </button>
           </form>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ width: "100%", justifyContent: "center", marginTop: 10 }}
+            onClick={async () => {
+              setErroMaster("");
+              setMsgMaster("");
+              const emailRec = window.prompt("Informe seu e-mail cadastrado para recuperar a senha:", loginEmail);
+              if (!emailRec) return;
+              try {
+                const res = await recuperarSenha(emailRec);
+                setMsgMaster(res.mensagem);
+              } catch (err: any) {
+                setErroMaster(err.message || "Erro ao recuperar senha.");
+              }
+            }}
+          >
+            Esqueci minha senha
+          </button>
+          {msgMaster && (
+            <div style={{ background: "#dcfce7", color: "#166534", padding: 10, borderRadius: 8, marginTop: 12, fontSize: "0.85rem" }}>
+              {msgMaster}
+            </div>
+          )}
         </div>
       </div>
     );

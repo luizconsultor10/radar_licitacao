@@ -17,6 +17,7 @@ from .database import (
     init_db,
     list_empresas,
     listar_usuarios,
+    recuperar_senha_por_email,
     upsert_empresa,
     upsert_usuario,
 )
@@ -233,3 +234,14 @@ async def atualizar_dados_usuario_endpoint(
     if not user:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     return user
+
+
+@app.post("/api/master/recuperar-senha")
+async def recuperar_senha_endpoint(email: str = Query(...)):
+    senha_temp = recuperar_senha_por_email(email)
+    if not senha_temp:
+        raise HTTPException(status_code=404, detail="E-mail não encontrado na base de usuários.")
+    return {
+        "ok": True,
+        "mensagem": f"Senha temporária gerada: {senha_temp}. Altere-a após entrar em Minha Conta.",
+    }
