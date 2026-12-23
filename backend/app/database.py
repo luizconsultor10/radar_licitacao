@@ -385,7 +385,7 @@ def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
             "GET",
             "usuarios",
             params={
-                "email": f"ilike.{email.strip()}",
+                "email": f"eq.{email.strip().lower()}",
                 "ativo": "eq.true",
                 "limit": "1",
             },
