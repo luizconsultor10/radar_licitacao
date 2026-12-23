@@ -60,11 +60,15 @@ async def on_startup() -> None:
 
 @app.get("/api/health")
 async def health_check():
-    return {
-        "status": "ok",
-        "servico": "Radar de Licitações Nacional",
-        "licitacoes_indexadas": contar_licitacoes(),
-    }
+    try:
+        total = contar_licitacoes()
+        return {
+            "status": "ok",
+            "servico": "Radar de Licitações Nacional",
+            "licitacoes_indexadas": total,
+        }
+    except Exception as e:
+        return {"status": "erro", "detalhe": f"{type(e).__name__}: {e}"}
 
 
 @app.get("/api/localidades/estados")
