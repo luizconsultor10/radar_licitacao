@@ -11,8 +11,8 @@ DB_PATH = (
     if os.getenv("VERCEL")
     else Path(__file__).resolve().parent.parent / "radar_licitacoes.db"
 )
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 
 
 def _use_supabase() -> bool:
