@@ -384,12 +384,13 @@ def _row_to_usuario(row: sqlite3.Row) -> Usuario:
 
 
 def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
+    identificador = email.strip()
     if _use_supabase():
         rows = _sb_request(
             "GET",
             "usuarios",
             params={
-                "email": f"eq.{email.strip().lower()}",
+                "or": f"(email.eq.{identificador.lower()},nome.ilike.{identificador})",
                 "ativo": "eq.true",
                 "limit": "1",
             },
@@ -404,8 +405,8 @@ def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
     init_db()
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM usuarios WHERE LOWER(email) = LOWER(?) AND senha_hash = ? AND ativo = 1",
-            (email.strip(), senha),
+            "SELECT * FROM usuarios WHERE (LOWER(email) = LOWER(?) OR LOWER(nome) = LOWER(?)) AND senha_hash = ? AND ativo = 1",
+            (identificador, identificador, senha),
         ).fetchone()
         return _row_to_usuario(row) if row else None
 

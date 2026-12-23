@@ -333,7 +333,7 @@ export function App() {
           {erroMaster && <div className="error-box">{erroMaster}</div>}
           <form onSubmit={handleLoginMaster}>
             <div className="field" style={{ marginBottom: 12 }}>
-              <label>E-mail</label>
+              <label>E-mail ou Usuário</label>
               <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
             </div>
             <div className="field" style={{ marginBottom: 16 }}>
