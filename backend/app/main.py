@@ -7,6 +7,8 @@ from .connectors.cnpj import consultar_cnpj_oficial
 from .connectors.ibge import listar_estados, listar_municipios_por_uf
 from .connectors.pncp import buscar_documentos_pncp, buscar_itens_pncp
 from .database import (
+    alterar_senha_usuario,
+    atualizar_dados_usuario,
     atualizar_status_usuario,
     autenticar_usuario,
     buscar_licitacoes_locais,
@@ -207,6 +209,27 @@ async def atualizar_status_usuario_master(
     status_pagamento: str = Query(...),
 ):
     user = atualizar_status_usuario(usuario_id, ativo, status_pagamento)
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return user
+
+
+@app.patch("/api/master/usuarios/{usuario_id}/senha")
+async def alterar_senha_usuario_master(usuario_id: int, nova_senha: str = Query(..., min_length=3)):
+    ok = alterar_senha_usuario(usuario_id, nova_senha)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    return {"ok": True, "mensagem": "Senha atualizada com sucesso."}
+
+
+@app.put("/api/master/usuarios/{usuario_id}/dados", response_model=Usuario)
+async def atualizar_dados_usuario_endpoint(
+    usuario_id: int,
+    nome: str = Query(...),
+    email: str = Query(...),
+    telefone: Optional[str] = Query(None),
+):
+    user = atualizar_dados_usuario(usuario_id, nome, email, telefone)
     if not user:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     return user

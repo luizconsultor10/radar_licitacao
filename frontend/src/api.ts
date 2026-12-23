@@ -254,3 +254,26 @@ export async function atualizarStatusUsuarioMaster(
   if (!r.ok) throw new Error("Erro ao atualizar status");
   return r.json();
 }
+
+export async function alterarSenhaUsuarioMaster(id: number, novaSenha: string): Promise<void> {
+  const r = await fetch(
+    `${API_BASE}/master/usuarios/${id}/senha?nova_senha=${encodeURIComponent(novaSenha)}`,
+    { method: "PATCH" }
+  );
+  if (!r.ok) throw new Error("Erro ao alterar senha");
+}
+
+export async function atualizarDadosUsuario(
+  id: number,
+  nome: string,
+  email: string,
+  telefone?: string
+): Promise<UsuarioSaaS> {
+  const qs = new URLSearchParams({ nome, email });
+  if (telefone) qs.set("telefone", telefone);
+  const r = await fetch(`${API_BASE}/master/usuarios/${id}/dados?${qs.toString()}`, {
+    method: "PUT",
+  });
+  if (!r.ok) throw new Error("Erro ao atualizar dados do usuário");
+  return r.json();
+}

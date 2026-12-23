@@ -415,3 +415,32 @@ def atualizar_status_usuario(usuario_id: int, ativo: bool, status_pagamento: str
         conn.commit()
         row = conn.execute("SELECT * FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
         return _row_to_usuario(row) if row else None
+
+
+def alterar_senha_usuario(usuario_id: int, nova_senha: str) -> bool:
+    init_db()
+    with get_connection() as conn:
+        cur = conn.execute(
+            "UPDATE usuarios SET senha_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (nova_senha, usuario_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def atualizar_dados_usuario(
+    usuario_id: int, nome: str, email: str, telefone: Optional[str] = None
+) -> Optional[Usuario]:
+    init_db()
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE usuarios
+            SET nome = ?, email = ?, telefone = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (nome.strip(), email.strip().lower(), telefone, usuario_id),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        return _row_to_usuario(row) if row else None

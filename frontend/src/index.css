@@ -33,11 +33,13 @@ body {
 .topbar {
   background: #0f172a;
   color: #fff;
-  padding: 0 24px;
-  height: 64px;
+  padding: 10px 20px;
+  min-height: 64px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px solid #1e293b;
 }
 
@@ -51,6 +53,7 @@ body {
 
 .nav-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

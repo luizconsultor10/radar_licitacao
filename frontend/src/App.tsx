@@ -20,6 +20,8 @@ import type {
 } from "./api";
 import {
   analisarEdital,
+  alterarSenhaUsuarioMaster,
+  atualizarDadosUsuario,
   atualizarStatusUsuarioMaster,
   buscarDetalhesLicitacao,
   buscarOportunidadesRadar,
@@ -34,7 +36,7 @@ import {
   salvarUsuarioMaster,
 } from "./api";
 
-type Modulo = "consulta" | "radar" | "perfil" | "oportunidades" | "detalhes" | "master";
+type Modulo = "consulta" | "radar" | "perfil" | "oportunidades" | "detalhes" | "master" | "conta";
 
 export function App() {
   const [modulo, setModulo] = useState<Modulo>("consulta");
@@ -74,10 +76,18 @@ export function App() {
   const [oportunidadeSelecionada, setOportunidadeSelecionada] = useState<Oportunidade | null>(null);
   const [analiseEdital, setAnaliseEdital] = useState<AnaliseEditalResponse | null>(null);
 
-  // Painel Master
+  // Autenticação global (Master ou Cliente)
+  const [usuarioLogado, setUsuarioLogado] = useState<UsuarioSaaS | null>(() => {
+    try {
+      const salvo = localStorage.getItem("radar_usuario");
+      return salvo ? JSON.parse(salvo) : null;
+    } catch {
+      return null;
+    }
+  });
   const [masterLogado, setMasterLogado] = useState<UsuarioSaaS | null>(null);
-  const [loginEmail, setLoginEmail] = useState("master@radarlicitacoes.com.br");
-  const [loginSenha, setLoginSenha] = useState("master123");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginSenha, setLoginSenha] = useState("");
   const [erroMaster, setErroMaster] = useState("");
   const [usuariosMaster, setUsuariosMaster] = useState<UsuarioSaaS[]>([]);
   const [novoNome, setNovoNome] = useState("");
@@ -87,6 +97,10 @@ export function App() {
   const [novoPlano, setNovoPlano] = useState("Profissional");
   const [novoValor, setNovoValor] = useState("197");
   const [novoStatusPag, setNovoStatusPag] = useState("trial");
+  const [novoRole, setNovoRole] = useState("cliente");
+  const [novaSenhaUser, setNovaSenhaUser] = useState("123456");
+  const [minhaNovaSenha, setMinhaNovaSenha] = useState("");
+  const [msgMaster, setMsgMaster] = useState("");
 
   useEffect(() => {
     listarEstados().then(setEstados).catch(() => {});
@@ -233,24 +247,36 @@ export function App() {
     setErroMaster("");
     try {
       const res = await loginMaster(loginEmail, loginSenha);
-      setMasterLogado(res.usuario);
-      const lista = await listarUsuariosMaster();
-      setUsuariosMaster(lista);
+      setUsuarioLogado(res.usuario);
+      localStorage.setItem("radar_usuario", JSON.stringify(res.usuario));
+      if (res.usuario.role === "master") {
+        setMasterLogado(res.usuario);
+        const lista = await listarUsuariosMaster();
+        setUsuariosMaster(lista);
+      }
     } catch (err: any) {
-      setErroMaster(err.message || "Falha no login Master.");
+      setErroMaster(err.message || "Falha no login.");
     }
+  }
+
+  function handleLogout() {
+    setUsuarioLogado(null);
+    setMasterLogado(null);
+    localStorage.removeItem("radar_usuario");
+    setModulo("consulta");
   }
 
   async function handleCriarCliente(e: React.FormEvent) {
     e.preventDefault();
     setErroMaster("");
+    setMsgMaster("");
     try {
       await salvarUsuarioMaster({
         nome: novoNome,
         email: novoEmail,
         telefone: novoTelefone,
-        senha: "cliente123",
-        role: "cliente",
+        senha: novaSenhaUser || "123456",
+        role: novoRole,
         ativo: true,
         cnpj_vinculado: novoCnpj,
         plano: novoPlano,
@@ -261,11 +287,28 @@ export function App() {
       setNovoEmail("");
       setNovoTelefone("");
       setNovoCnpj("");
+      setMsgMaster("Usuário cadastrado/atualizado com sucesso.");
       const lista = await listarUsuariosMaster();
       setUsuariosMaster(lista);
     } catch (err: any) {
-      setErroMaster(err.message || "Erro ao cadastrar cliente.");
+      setErroMaster(err.message || "Erro ao cadastrar usuário.");
     }
+  }
+
+  async function handleResetarSenha(u: UsuarioSaaS) {
+    if (!u.id) return;
+    const nova = window.prompt(`Digite a nova senha para ${u.nome} (${u.email}):`, "123456");
+    if (!nova) return;
+    await alterarSenhaUsuarioMaster(u.id, nova);
+    setMsgMaster(`Senha de ${u.email} redefinida com sucesso.`);
+  }
+
+  async function handleAlterarMinhaSenha(e: React.FormEvent) {
+    e.preventDefault();
+    if (!usuarioLogado?.id || !minhaNovaSenha) return;
+    await alterarSenhaUsuarioMaster(usuarioLogado.id, minhaNovaSenha);
+    setMinhaNovaSenha("");
+    setMsgMaster("Sua senha Master foi alterada com sucesso.");
   }
 
   async function handleAlterarStatus(u: UsuarioSaaS, ativo: boolean, statusPag: string) {
@@ -273,6 +316,41 @@ export function App() {
     await atualizarStatusUsuarioMaster(u.id, ativo, statusPag);
     const lista = await listarUsuariosMaster();
     setUsuariosMaster(lista);
+  }
+
+  if (!usuarioLogado) {
+    return (
+      <div className="app-shell" style={{ justifyContent: "center", alignItems: "center", padding: 20 }}>
+        <div className="card" style={{ maxWidth: 440, width: "100%" }}>
+          <div className="brand" style={{ color: "var(--text)", marginBottom: 12 }}>
+            <Radar size={28} color="var(--primary)" />
+            <span>RADAR DE LICITAÇÕES</span>
+          </div>
+          <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: 0 }}>
+            Faça login para acessar a plataforma.
+          </p>
+          {erroMaster && <div className="error-box">{erroMaster}</div>}
+          <form onSubmit={handleLoginMaster}>
+            <div className="field" style={{ marginBottom: 12 }}>
+              <label>E-mail</label>
+              <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
+            </div>
+            <div className="field" style={{ marginBottom: 16 }}>
+              <label>Senha</label>
+              <input
+                type="password"
+                value={loginSenha}
+                onChange={(e) => setLoginSenha(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>
+              Entrar na Plataforma
+            </button>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -307,11 +385,27 @@ export function App() {
           >
             <Sparkles size={16} /> Minhas Oportunidades
           </button>
+          {usuarioLogado.role === "master" && (
+            <button
+              className={`nav-btn ${modulo === "master" ? "active" : ""}`}
+              onClick={async () => {
+                setModulo("master");
+                setMasterLogado(usuarioLogado);
+                const lista = await listarUsuariosMaster();
+                setUsuariosMaster(lista);
+              }}
+            >
+              <ShieldCheck size={16} /> Painel Master
+            </button>
+          )}
           <button
-            className={`nav-btn ${modulo === "master" ? "active" : ""}`}
-            onClick={() => setModulo("master")}
+            className={`nav-btn ${modulo === "conta" ? "active" : ""}`}
+            onClick={() => setModulo("conta")}
           >
-            <ShieldCheck size={16} /> Painel Master
+            Minha Conta
+          </button>
+          <button className="nav-btn" onClick={handleLogout}>
+            Sair ({usuarioLogado.nome.split(" ")[0]})
           </button>
         </nav>
       </header>
@@ -767,15 +861,49 @@ export function App() {
                     exportação no Supabase (<code>supabase/schema.sql</code>).
                   </p>
                   {erroMaster && <div className="error-box">{erroMaster}</div>}
+                  {msgMaster && (
+                    <div style={{ background: "#dcfce7", color: "#166534", padding: 10, borderRadius: 8, marginBottom: 12 }}>
+                      {msgMaster}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleAlterarMinhaSenha} style={{ display: "flex", gap: 10, alignItems: "flex-end", marginBottom: 20 }}>
+                    <div className="field" style={{ flex: 1, maxWidth: 280 }}>
+                      <label>Alterar Minha Senha (Master)</label>
+                      <input
+                        type="password"
+                        placeholder="Nova senha"
+                        value={minhaNovaSenha}
+                        onChange={(e) => setMinhaNovaSenha(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <button type="submit" className="btn btn-secondary">
+                      Atualizar Minha Senha
+                    </button>
+                  </form>
+
                   <form onSubmit={handleCriarCliente}>
                     <div className="grid-filters">
                       <div className="field">
-                        <label>Nome do Cliente</label>
+                        <label>Nome do Usuário / Cliente</label>
                         <input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} required />
                       </div>
                       <div className="field">
                         <label>E-mail</label>
                         <input type="email" value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} required />
+                      </div>
+                      <div className="field">
+                        <label>Senha Inicial</label>
+                        <input value={novaSenhaUser} onChange={(e) => setNovaSenhaUser(e.target.value)} required />
+                      </div>
+                      <div className="field">
+                        <label>Tipo de Usuário (Perfil)</label>
+                        <select value={novoRole} onChange={(e) => setNovoRole(e.target.value)}>
+                          <option value="cliente">Cliente</option>
+                          <option value="operador">Operador / Usuário Interno</option>
+                          <option value="master">Administrador Master</option>
+                        </select>
                       </div>
                       <div className="field">
                         <label>Telefone / WhatsApp</label>
@@ -833,7 +961,30 @@ export function App() {
                           {u.cnpj_vinculado ? ` | CNPJ: ${u.cnpj_vinculado}` : ""}
                         </div>
                       </div>
-                      <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          className="btn btn-secondary"
+                          onClick={async () => {
+                            if (!u.id) return;
+                            const nome = window.prompt("Nome:", u.nome);
+                            if (!nome) return;
+                            const email = window.prompt("E-mail:", u.email);
+                            if (!email) return;
+                            const tel = window.prompt("Telefone:", u.telefone || "") ?? u.telefone;
+                            await atualizarDadosUsuario(u.id, nome, email, tel);
+                            const lista = await listarUsuariosMaster();
+                            setUsuariosMaster(lista);
+                            setMsgMaster(`Dados de ${email} atualizados.`);
+                          }}
+                        >
+                          Editar Dados
+                        </button>
+                        <button
+                          className="btn btn-secondary"
+                          onClick={() => handleResetarSenha(u)}
+                        >
+                          Resetar Senha
+                        </button>
                         <button
                           className="btn btn-secondary"
                           onClick={() => handleAlterarStatus(u, !u.ativo, u.status_pagamento)}
@@ -852,6 +1003,80 @@ export function App() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* MÓDULO 7: MINHA CONTA (TODOS OS USUÁRIOS E CLIENTES) */}
+        {modulo === "conta" && usuarioLogado && (
+          <div className="card" style={{ maxWidth: 600 }}>
+            <h2 style={{ marginTop: 0 }}>Minha Conta</h2>
+            <p style={{ color: "var(--muted)" }}>
+              Atualize seus dados pessoais, e-mail, telefone ou senha de acesso.
+            </p>
+            {msgMaster && (
+              <div style={{ background: "#dcfce7", color: "#166534", padding: 10, borderRadius: 8, marginBottom: 12 }}>
+                {msgMaster}
+              </div>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!usuarioLogado.id) return;
+                const atualizado = await atualizarDadosUsuario(
+                  usuarioLogado.id,
+                  usuarioLogado.nome,
+                  usuarioLogado.email,
+                  usuarioLogado.telefone
+                );
+                setUsuarioLogado(atualizado);
+                localStorage.setItem("radar_usuario", JSON.stringify(atualizado));
+                setMsgMaster("Seus dados foram atualizados com sucesso!");
+              }}
+            >
+              <div className="field" style={{ marginBottom: 12 }}>
+                <label>Nome</label>
+                <input
+                  value={usuarioLogado.nome}
+                  onChange={(e) => setUsuarioLogado({ ...usuarioLogado, nome: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 12 }}>
+                <label>E-mail</label>
+                <input
+                  type="email"
+                  value={usuarioLogado.email}
+                  onChange={(e) => setUsuarioLogado({ ...usuarioLogado, email: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 16 }}>
+                <label>Telefone / WhatsApp</label>
+                <input
+                  value={usuarioLogado.telefone || ""}
+                  onChange={(e) => setUsuarioLogado({ ...usuarioLogado, telefone: e.target.value })}
+                />
+              </div>
+              <button type="submit" className="btn btn-primary" style={{ marginBottom: 20 }}>
+                Salvar Meus Dados
+              </button>
+            </form>
+
+            <form onSubmit={handleAlterarMinhaSenha} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+              <div className="field" style={{ flex: 1 }}>
+                <label>Nova Senha</label>
+                <input
+                  type="password"
+                  placeholder="Digite a nova senha"
+                  value={minhaNovaSenha}
+                  onChange={(e) => setMinhaNovaSenha(e.target.value)}
+                  required
+                />
+              </div>
+              <button type="submit" className="btn btn-secondary">
+                Alterar Senha
+              </button>
+            </form>
           </div>
         )}
       </main>
