@@ -6,7 +6,11 @@ from typing import Any, Dict, List, Optional
 import httpx
 from .models import EmpresaPerfil, Licitacao, Usuario, UsuarioCreate
 
-DB_PATH = Path(__file__).resolve().parent.parent / "radar_licitacoes.db"
+DB_PATH = (
+    Path("/tmp/radar_licitacoes.db")
+    if os.getenv("VERCEL")
+    else Path(__file__).resolve().parent.parent / "radar_licitacoes.db"
+)
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
@@ -41,6 +45,8 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
+    if _use_supabase():
+        return
     with get_connection() as conn:
         conn.execute(
             """

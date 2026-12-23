@@ -1,4 +1,5 @@
 import asyncio
+import os
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,7 +54,8 @@ app.add_middleware(
 @app.on_event("startup")
 async def on_startup() -> None:
     init_db()
-    asyncio.create_task(indexar_pncp_background())
+    if not os.getenv("VERCEL"):
+        asyncio.create_task(indexar_pncp_background())
 
 
 @app.get("/api/health")
