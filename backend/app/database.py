@@ -277,6 +277,8 @@ def _row_to_licitacao(row: sqlite3.Row) -> Licitacao:
 def salvar_licitacoes(licitacoes: List[Licitacao]) -> int:
     if not licitacoes:
         return 0
+    if _use_supabase():
+        return 0
     init_db()
     with get_connection() as conn:
         conn.executemany(
@@ -340,6 +342,8 @@ def buscar_licitacoes_locais(
     modalidades: Optional[List[int]] = None,
     limite: int = 500,
 ) -> List[Licitacao]:
+    if _use_supabase():
+        return []
     init_db()
     clauses = []
     params: List[object] = []
