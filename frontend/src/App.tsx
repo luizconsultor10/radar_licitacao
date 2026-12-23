@@ -263,6 +263,8 @@ export function App() {
   function handleLogout() {
     setUsuarioLogado(null);
     setMasterLogado(null);
+    setLoginEmail("");
+    setLoginSenha("");
     localStorage.removeItem("radar_usuario");
     setModulo("consulta");
   }
@@ -331,10 +333,15 @@ export function App() {
             Faça login para acessar a plataforma.
           </p>
           {erroMaster && <div className="error-box">{erroMaster}</div>}
-          <form onSubmit={handleLoginMaster}>
+          <form onSubmit={handleLoginMaster} autoComplete="off">
             <div className="field" style={{ marginBottom: 12 }}>
               <label>E-mail ou Usuário</label>
-              <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
+              <input
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                autoComplete="off"
+                required
+              />
             </div>
             <div className="field" style={{ marginBottom: 16 }}>
               <label>Senha</label>
@@ -342,6 +349,7 @@ export function App() {
                 type="password"
                 value={loginSenha}
                 onChange={(e) => setLoginSenha(e.target.value)}
+                autoComplete="new-password"
                 required
               />
             </div>
