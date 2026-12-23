@@ -386,12 +386,16 @@ def autenticar_usuario(email: str, senha: str) -> Optional[Usuario]:
             "usuarios",
             params={
                 "email": f"ilike.{email.strip()}",
-                "senha_hash": f"eq.{senha}",
                 "ativo": "eq.true",
                 "limit": "1",
             },
         )
-        return Usuario(**rows[0]) if rows else None
+        if not rows:
+            return None
+        row = rows[0]
+        if row.get("senha_hash") != senha:
+            return None
+        return Usuario(**row)
 
     init_db()
     with get_connection() as conn:
