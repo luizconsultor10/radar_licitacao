@@ -79,7 +79,7 @@ async def buscar_contratacoes_pncp(
     if not data_final:
         data_final = datetime.now().strftime("%Y%m%d")
     if not data_inicial:
-        data_inicial = (datetime.now() - timedelta(days=30)).strftime("%Y%m%d")
+        data_inicial = (datetime.now() - timedelta(days=60)).strftime("%Y%m%d")
 
     # API do PNCP exige tamanhoPagina >= 10
     tamanho_pagina = max(10, min(tamanho_pagina, 50))

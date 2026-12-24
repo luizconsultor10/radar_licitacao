@@ -73,9 +73,9 @@ async def consultar_nacional(
 ) -> ConsultaNacionalResponse:
     """Executa consulta nacional combinando filtros no PNCP."""
     ufs_alvo = ufs if ufs else [None]
-    mods_alvo = modalidades if modalidades else [6, 8]  # Pregão Eletrônico e Dispensa por padrão
+    mods_alvo = modalidades if modalidades else [6, 8, 4]  # Pregão Eletrônico, Dispensa e Concorrência Eletrônica
     tam_busca = 50 if palavra_chave else tamanho_pagina
-    paginas_busca = [1, 2, 3] if (palavra_chave and pagina == 1) else [pagina]
+    paginas_busca = [1, 2, 3, 4] if (palavra_chave and pagina == 1) else [pagina]
 
     tarefas = []
     for uf in ufs_alvo[:5]:  # Limita paralelismo para não sobrecarregar a API oficial
