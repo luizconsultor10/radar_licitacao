@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 import re
 import unicodedata
 from typing import Dict, List, Optional
@@ -142,6 +143,19 @@ async def consultar_nacional(
     if situacao:
         sit_norm = normalizar_texto(situacao)
         resultados = [lic for lic in resultados if sit_norm in normalizar_texto(lic.situacao)]
+    else:
+        # Por padrão, exibe apenas editais abertos / em vigor para concorrência
+        agora_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+        situacoes_encerradas = ("suspens", "anulad", "revogad", "encerrad", "fracassad", "desert", "cancelad")
+        abertos = []
+        for lic in resultados:
+            sit_n = normalizar_texto(lic.situacao)
+            if any(s in sit_n for s in situacoes_encerradas):
+                continue
+            if lic.data_encerramento and lic.data_encerramento[:19] < agora_iso:
+                continue
+            abertos.append(lic)
+        resultados = abertos
 
     if valor_min is not None:
         resultados = [lic for lic in resultados if (lic.valor_estimado or 0) >= valor_min]
