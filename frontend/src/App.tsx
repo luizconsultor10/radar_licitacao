@@ -53,6 +53,7 @@ export function App() {
   const [valorMax, setValorMax] = useState("");
   const [resultados, setResultados] = useState<Licitacao[]>([]);
   const [totalResultados, setTotalResultados] = useState(0);
+  const [paginaAtual, setPaginaAtual] = useState(1);
   const [loadingConsulta, setLoadingConsulta] = useState(false);
   const [erroConsulta, setErroConsulta] = useState("");
 
@@ -124,7 +125,7 @@ export function App() {
     setEstadosAtuacaoTexto((emp.estados_atuacao || []).join(", "));
   }
 
-  async function executarConsulta(e?: React.FormEvent) {
+  async function executarConsulta(e?: React.FormEvent, paginaDestino = 1) {
     if (e) e.preventDefault();
     setLoadingConsulta(true);
     setErroConsulta("");
@@ -136,9 +137,11 @@ export function App() {
         situacao: situacao || undefined,
         valor_min: valorMin || undefined,
         valor_max: valorMax || undefined,
+        pagina: paginaDestino,
       });
       setResultados(res.resultados);
       setTotalResultados(res.total);
+      setPaginaAtual(paginaDestino);
     } catch (err: any) {
       setErroConsulta(err.message || "Erro ao consultar licitações.");
     } finally {
@@ -524,8 +527,28 @@ export function App() {
 
             {erroConsulta && <div className="error-box">{erroConsulta}</div>}
 
-            <div style={{ marginBottom: 12, color: "var(--muted)", fontSize: "0.9rem" }}>
-              Exibindo {resultados.length} resultados (Total estimado na fonte: {totalResultados})
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, color: "var(--muted)", fontSize: "0.9rem" }}>
+              <span>
+                Página {paginaAtual} — Exibindo {resultados.length} resultados (Total estimado na fonte: {totalResultados})
+              </span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={paginaAtual <= 1 || loadingConsulta}
+                  onClick={() => executarConsulta(undefined, paginaAtual - 1)}
+                >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={resultados.length === 0 || loadingConsulta}
+                  onClick={() => executarConsulta(undefined, paginaAtual + 1)}
+                >
+                  Próxima Página
+                </button>
+              </div>
             </div>
 
             {resultados.map((lic) => (

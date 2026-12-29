@@ -126,7 +126,7 @@ export async function consultarNacional(params: {
   if (params.valor_min) qs.set("valor_min", params.valor_min);
   if (params.valor_max) qs.set("valor_max", params.valor_max);
   qs.set("pagina", String(params.pagina || 1));
-  qs.set("tamanho_pagina", "20");
+  qs.set("tamanho_pagina", "50");
 
   const r = await fetch(`${API_BASE}/licitacoes/consulta?${qs.toString()}`);
   if (!r.ok) throw new Error("Erro na consulta nacional");
